@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scientific Notation Checker</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', sans-serif;
+        background: linear-gradient(to right, #1e3c72, #2a5298);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        color: white;
+        transition: 0.3s;
+    }
+
+    .dark {
+        background: #121212;
+    }
+
+    .container {
+        background: rgba(255,255,255,0.1);
+        padding: 30px;
+        border-radius: 15px;
+        text-align: center;
+        width: 350px;
+        backdrop-filter: blur(10px);
+    }
+
+    .dark .container {
+        background: rgba(0,0,0,0.6);
+    }
+
+    input {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        margin: 15px 0;
+        font-size: 16px;
+    }
+
+    .dark input {
+        background: #222;
+        color: white;
+    }
+
+    button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        background: #00c6ff;
+        color: white;
+        cursor: pointer;
+        margin: 5px;
+        transition: 0.3s;
+    }
+
+    .dark button {
+        background: #444;
+    }
+
+    button:hover {
+        background: #0072ff;
+    }
+
+    .result {
+        margin-top: 15px;
+        padding: 12px;
+        border-radius: 8px;
+        display: none;
+        text-align: left;
+        line-height: 1.6;
+    }
+
+    .success {
+        background: rgba(0,255,0,0.2);
+    }
+
+    .error {
+        background: rgba(255,0,0,0.2);
+    }
+
+    .history {
+        margin-top: 15px;
+        font-size: 14px;
+        text-align: left;
+    }
+
+    .top-bar {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        margin-bottom: 10px;
+        align-items: center;
+    }
+
+    .tagline {
+        font-size: 13px;
+        opacity: 0.8;
+    }
+</style>
+</head>
+
+<body id="body">
+
+<div class="container">
+
+    <div class="top-bar">
+        <div id="score">Score: 0</div>
+        <div id="streak">Streak: 0 🔥</div>
+        <button onclick="toggleDark()">🌙</button>
+    </div>
+
+    <h2>Scientific Notation Checker</h2>
+    <div class="tagline">Learn & Check Scientific Notation Easily 🚀</div>
+
+    <button onclick="toggleMode()">Switch Mode</button>
+    <div id="modeText">Mode: Checker</div>
+
+    <input type="text" id="inputNumber" placeholder="e.g. 3x10^3">
+
+    <button onclick="runApp()">Run</button>
+    <button onclick="example()">Try Example</button>
+
+    <div id="resultBox" class="result"></div>
+
+    <div class="history">
+        <strong>History:</strong>
+        <ul id="historyList"></ul>
+    </div>
+
+</div>
+
+<script>
+let score = 0;
+let streak = 0;
+let mode = "checker";
+
+function toggleMode() {
+    mode = (mode === "checker") ? "calculator" : "checker";
+    document.getElementById("modeText").innerText =
+        "Mode: " + (mode === "checker" ? "Checker" : "Calculator");
+}
+
+function toggleDark() {
+    document.getElementById("body").classList.toggle("dark");
+}
+
+function runApp() {
+    if (mode === "checker") {
+        checkNumber();
+    } else {
+        calculate();
+    }
+}
+
+function checkNumber() {
+    const input = document.getElementById("inputNumber").value.trim();
+    const resultBox = document.getElementById("resultBox");
+
+    // ✅ FIXED REGEX
+    const sciRegex = /^[1-9](\.?\d+)?\s?[xXeE×]\s?10\^?-?\d+$/;
+
+    resultBox.style.display = "block";
+    resultBox.classList.remove("success", "error");
+
+    if (sciRegex.test(input)) {
+        resultBox.classList.add("result","success");
+        resultBox.innerHTML = `
+            <b>Input:</b> ${input}<br>
+            👉 Result: ✅ Yes, it is a scientific number<br>
+            👉 Explanation: Format sesuai: a × 10ⁿ dengan 1 ≤ a &lt; 10
+        `;
+
+        score++;
+        streak++;
+    } else {
+        resultBox.classList.add("result","error");
+
+        let converted = convertToScientific(input);
+
+        resultBox.innerHTML = `
+            <b>Input:</b> ${input}<br>
+            👉 Result: ❌ No, it is not a scientific number
+        `;
+
+        if (converted) {
+            resultBox.innerHTML += `<br>👉 Suggestion: ${input} = ${converted}`;
+        }
+
+        streak = 0;
+    }
+
+    updateScore();
+    addHistory(input);
+}
+
+function calculate() {
+    const input = document.getElementById("inputNumber").value.trim();
+    const resultBox = document.getElementById("resultBox");
+
+    resultBox.style.display = "block";
+    resultBox.classList.remove("success", "error");
+
+    if (input.includes("10")) {
+        let parts = input.split("x10^");
+        if (parts.length === 2) {
+            let num = parseFloat(parts[0]);
+            let exp = parseInt(parts[1]);
+            let result = num * Math.pow(10, exp);
+
+            resultBox.classList.add("result","success");
+            resultBox.innerHTML = `📊 Result: ${result}`;
+        }
+    } else {
+        let converted = convertToScientific(input);
+        if (converted) {
+            resultBox.classList.add("result","success");
+            resultBox.innerHTML = `📊 Result: ${converted}`;
+        } else {
+            resultBox.classList.add("result","error");
+            resultBox.innerHTML = `❌ Invalid input`;
+        }
+    }
+}
+
+function convertToScientific(num) {
+    let number = Number(num);
+    if (isNaN(number) || number === 0) return null;
+
+    let exponent = Math.floor(Math.log10(Math.abs(number)));
+    let coefficient = number / Math.pow(10, exponent);
+
+    return coefficient.toFixed(2) + " × 10^" + exponent;
+}
+
+function example() {
+    document.getElementById("inputNumber").value = "6.02x10^23";
+}
+
+function addHistory(text) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    document.getElementById("historyList").appendChild(li);
+}
+
+function updateScore() {
+    document.getElementById("score").innerText = "Score: " + score;
+    document.getElementById("streak").innerText = "Streak: " + streak + " 🔥";
+}
+</script>
+
+</body>
+</html>
